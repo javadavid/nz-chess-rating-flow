@@ -40,8 +40,19 @@ canvas.chart{width:100%;height:210px;display:block}
 .controls input[type=range]{accent-color:#38d6c4}
 button.act{background:#17202f;color:#e8edf5;border:0;border-radius:10px;padding:8px 16px;font-size:14px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 button.act:hover{background:#1e2a3f}
-input[type=search]{background:#121926;color:#e8edf5;border:0;border-radius:10px;padding:9px 14px;font-size:14px;width:220px;outline:none}
-input[type=search]:focus{box-shadow:0 0 0 2px rgba(56,214,196,.45)}
+.searchWrap{position:relative;flex:1 1 320px;max-width:460px;min-width:min(320px,100%)}
+.searchWrap input[type=search]{width:100%;background:#162033;color:#fff;border:1px solid rgba(63,224,197,.45);border-radius:12px;padding:12px 16px 12px 42px;font-size:16px;outline:none;box-shadow:0 8px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+.searchWrap input[type=search]::placeholder{color:#9fb2cc}
+.searchWrap input[type=search]:focus{box-shadow:0 0 0 3px rgba(56,214,196,.4),0 8px 26px rgba(0,0,0,.35)}
+.searchWrap .sicon{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#3fe0c5;font-size:18px;pointer-events:none}
+#searchResults{position:absolute;left:0;right:0;top:calc(100% + 8px);background:rgba(18,25,38,.98);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden;z-index:50;display:none;max-height:62vh;overflow-y:auto}
+#searchResults.on{display:block}
+.srow{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border:0;color:#e8edf5;padding:12px 16px;font-size:15px;cursor:pointer}
+.srow:hover,.srow.active{background:#1d2a40}
+.srow .smeta{display:block;color:#8b96a8;font-size:12.5px;margin-top:2px}
+.srow .snet{flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.srow .snet small{display:block;color:#77839a;font-size:11.5px}
+.sempty{padding:14px 16px;color:#93a2ba;font-size:14px;line-height:1.6}
 .flex{display:flex;gap:8px;align-items:stretch}
 #stage,#swarmStage{flex:1;min-width:0;position:relative}
 canvas.stage{width:100%;height:calc(100vh - 300px);min-height:500px;display:block;background:radial-gradient(ellipse at 50% 42%,#141b28 0%,#0b0e13 68%);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 18px 50px rgba(0,0,0,.45)}
@@ -59,7 +70,7 @@ aside{width:340px;flex:none;padding:6px 10px}
 #bigMonth{position:absolute;left:26px;top:18px;font-size:64px;font-weight:750;color:rgba(238,243,251,.92);letter-spacing:.01em;pointer-events:none;text-shadow:0 6px 30px rgba(0,0,0,.5)}
 #bigMonth small{display:block;font-size:15px;font-weight:500;color:#8b96a8;margin-top:2px}
 footer{max-width:1560px;margin:auto;padding:0 40px 44px;color:#66738a;font-size:13px;line-height:1.8}
-@media(max-width:900px){.flex{flex-direction:column}aside{width:auto}canvas.stage{height:62vh}header,.bar{padding-left:18px;padding-right:18px}main{padding:10px 14px 30px}#bigMonth{font-size:42px}}
+@media(max-width:900px){.searchWrap{flex:1 1 100%;max-width:none;order:-1}.bar{gap:14px}.flex{flex-direction:column}aside{width:auto}canvas.stage{height:62vh}header,.bar{padding-left:18px;padding-right:18px}main{padding:10px 14px 30px}#bigMonth{font-size:42px}}
 </style></head><body>
 <header><h1>新西兰等级分 · 2026 年度总结</h1>
 <div class="sub" id="meta"></div>
@@ -72,6 +83,7 @@ footer{max-width:1560px;margin:auto;padding:0 40px 44px;color:#66738a;font-size:
  <div class="seg" id="layerSeg">
   <button data-l="youth" class="on">青少年 U18</button><button data-l="adult">成人</button><button data-l="all">全部 NZL</button>
  </div>
+ <div class="searchWrap"><span class="sicon">⌕</span><input type="search" id="search" placeholder="搜索棋手，如 Wang…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="搜索棋手"><div id="searchResults" role="listbox"></div></div>
  <div class="seg" id="viewSeg">
   <button data-v="story" class="on">年度总结</button><button data-v="graph">关系图</button><button data-v="swarm">点群流动</button>
  </div>
@@ -83,7 +95,6 @@ footer{max-width:1560px;margin:auto;padding:0 40px 44px;color:#66738a;font-size:
    <button class="act" id="play">▶ 按月播放</button>
    <label>累计到 <b id="mlabel">12 月</b> <input type="range" id="month" min="1" max="12" value="12"></label>
    <label>显示人数 <b id="nlabel">90</b> <input type="range" id="topn" min="30" max="220" step="10" value="90"></label>
-   <input type="search" id="search" list="names" placeholder="搜索棋手看流入 / 流出"><datalist id="names"></datalist>
    <button class="act" id="reset">重置视角</button>
   </div>
   <div class="flex">
@@ -94,7 +105,7 @@ footer{max-width:1560px;margin:auto;padding:0 40px 44px;color:#66738a;font-size:
    <aside>
     <div class="tabs"><button data-t="gain" class="on">吸分王</button><button data-t="lose">最大供分者</button><button data-t="pool">对 NZL 净</button></div>
     <ol class="rank" id="rank"></ol>
-    <h2 style="font-size:15px;color:#c7d2e4;margin:20px 0 10px">个人详情</h2><div id="detail">点图中的人，或在上方搜索。</div>
+    <h2 style="font-size:15px;color:#c7d2e4;margin:20px 0 10px">个人详情</h2><div id="detail">用顶部搜索框找棋手，或点图中的人。</div>
    </aside>
   </div>
  </div>
@@ -198,7 +209,7 @@ const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),tip=document.getE
 function rebuild(){
  const sorted=[...nodesAll].sort((a,b)=>b.games-a.games).slice(0,topN);
  const ids=new Set(sorted.map(n=>n.id));
- if(selected&&!ids.has(selected)&&byId[selected]){sorted.push(byId[selected]);ids.add(selected)}
+ if(selected&&!ids.has(selected)&&byIdAll[selected]){sorted.push(byIdAll[selected]);ids.add(selected)}
  const W=cv.clientWidth||900,H=cv.clientHeight||600,old={};
  simNodes.forEach(n=>old[n.id]=n);
  simNodes=sorted.map((n,i)=>{const o=old[n.id],ang=i*2.39996,rad=40+Math.sqrt(i)*26;
@@ -320,10 +331,71 @@ document.getElementById('play').onclick=e=>{
  const tick=()=>{monthEl.value=month;document.getElementById('mlabel').textContent=month+' 月';rebuild();
   if(month>=12){clearInterval(playing);playing=null;e.target.textContent='▶ 按月播放'}month++};
  tick();playing=setInterval(tick,1100)};
-document.getElementById('search').onchange=e=>{
- const q=e.target.value.trim().toLowerCase();
- const n=nodesAll.find(x=>x.name.toLowerCase()===q)||nodesAll.find(x=>x.name.toLowerCase().includes(q));
- if(n)select(n.id)};
+/* ---------- 全局搜索：跨青少年/成人，输入即出候选 ---------- */
+const searchEl=document.getElementById('search'),searchBox=document.getElementById('searchResults');
+let searchHits=[],searchIdx=-1;
+function normName(x){return (x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+function searchIndex(){
+ const map=new Map();
+ for(const k of ['std','rpd','blz'])for(const n of DATA[k].nodes){
+  if(!map.has(n.id))map.set(n.id,{id:n.id,name:n.name,birth:n.birth,youth:n.youth,per:{}});
+  map.get(n.id).per[k]=n}
+ return [...map.values()]}
+const SEARCH_ALL=searchIndex();
+function findPlayers(q){
+ const nq=normName(q);if(!nq)return[];
+ const toks=nq.split(' ');
+ const scored=[];
+ for(const p of SEARCH_ALL){
+  const nn=normName(p.name),parts=nn.split(' ');
+  if(!toks.every(t=>nn.includes(t)))continue;
+  let score=0;
+  if(nn===nq)score+=100;
+  if(nn.startsWith(nq))score+=60;
+  if(parts.some(x=>x.startsWith(toks[0])))score+=40;
+  if(parts[0]&&parts[0].startsWith(nq))score+=30;
+  const cur=p.per[tc];score+=cur?Math.min(20,cur.games/5):0;
+  scored.push({p,score})}
+ return scored.sort((a,b)=>b.score-a.score||a.p.name.localeCompare(b.p.name)).slice(0,12).map(x=>x.p)}
+function renderSearch(){
+ const q=searchEl.value.trim();
+ if(!q){searchBox.classList.remove('on');searchBox.innerHTML='';searchHits=[];return}
+ searchHits=findPlayers(q);searchIdx=searchHits.length?0:-1;
+ searchBox.innerHTML=searchHits.length?searchHits.map((p,i)=>{
+  const cur=p.per[tc],any=cur||p.per.rpd||p.per.std||p.per.blz;
+  return `<button type="button" class="srow${i===0?' active':''}" data-id="${p.id}" role="option">
+   <span>${p.name}<span class="smeta">${p.birth?p.birth+' 年生 · ':''}${p.youth?'青少年 U18':'成人'}${cur?'':' · 当前时限无记录，点开自动切换'}</span></span>
+   <span class="snet"><span class="${any.net>=0?'pos':'neg'}">${fmt(any.net)}</span><small>${cur?TCLAB[tc]:'其他时限'} · ${any.rating??'—'} · ${any.games}盘</small></span></button>`}).join('')
+  :`<div class="sempty">没找到「${q}」。试试只输姓氏，如 Wang、Lee、Smith。</div>`;
+ searchBox.classList.add('on');
+ searchBox.querySelectorAll('.srow').forEach(el=>{
+  el.addEventListener('pointerdown',ev=>{ev.preventDefault();choosePlayer(el.dataset.id)});
+  el.addEventListener('mouseenter',()=>setSearchIdx([...searchBox.querySelectorAll('.srow')].indexOf(el)))})}
+function setSearchIdx(i){searchIdx=i;
+ searchBox.querySelectorAll('.srow').forEach((el,j)=>el.classList.toggle('active',j===i))}
+function hideSearch(){searchBox.classList.remove('on')}
+function choosePlayer(id){
+ const p=SEARCH_ALL.find(x=>x.id===id);if(!p)return;
+ hideSearch();searchEl.value=p.name;searchEl.blur();
+ if(!p.per[tc]){ /* 当前时限无记录：切到他盘数最多的时限 */
+  const best=['std','rpd','blz'].filter(k=>p.per[k]).sort((a,b)=>p.per[b].games-p.per[a].games)[0];
+  if(best)setTC(best)}
+ if(layer!=='all'&&((layer==='youth')!==p.youth)){ /* 跨筛选也能看：切到全部 NZL */
+  layer='all';
+  document.querySelectorAll('#layerSeg button').forEach(x=>x.classList.toggle('on',x.dataset.l==='all'));
+  applyLayer()}
+ switchView('graph');select(id);
+ document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'})}
+searchEl.addEventListener('input',renderSearch);
+searchEl.addEventListener('focus',renderSearch);
+searchEl.addEventListener('keydown',e=>{
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
+  if(searchHits.length)setSearchIdx((searchIdx+(e.key==='ArrowDown'?1:-1)+searchHits.length)%searchHits.length)}
+ else if(e.key==='Enter'){e.preventDefault();
+  if(searchHits[searchIdx])choosePlayer(searchHits[searchIdx].id)}
+ else if(e.key==='Escape'){hideSearch();searchEl.blur()}});
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('.searchWrap'))hideSearch()});
 document.getElementById('reset').onclick=()=>{view={x:0,y:0,k:1};selected=null;rebuild()};
 let drag=null,panning=null;
 function pos(ev){const r=cv.getBoundingClientRect();return{x:(ev.clientX-r.left-view.x)/view.k,y:(ev.clientY-r.top-view.y)/view.k,cx:ev.clientX-r.left,cy:ev.clientY-r.top}}
@@ -453,8 +525,6 @@ document.querySelectorAll('#viewSeg button').forEach(b=>b.onclick=()=>switchView
 function applyLayer(){
  nodesAll=layer==='all'?D.nodes:D.nodes.filter(n=>layer==='youth'?n.youth:!n.youth);
  byId={};nodesAll.forEach(n=>byId[n.id]=n);
- const dl=document.getElementById('names');dl.innerHTML='';
- nodesAll.forEach(n=>{const o=document.createElement('option');o.value=n.name;dl.appendChild(o)});
  simNodes=[];swDots=[];
  renderStory();rebuild();rebuildSwarm(false);
 }
@@ -463,7 +533,7 @@ function setTC(newTc){
  D.nodes.forEach(n=>byIdAll[n.id]=n);
  document.querySelectorAll('#tcSeg button').forEach(b=>b.classList.toggle('on',b.dataset.tc===tc));
  selected=null;
- document.getElementById('detail').textContent='点图中的人，或在上方搜索。';
+ document.getElementById('detail').textContent='用顶部搜索框找棋手，或点图中的人。';
  applyLayer();
 }
 document.querySelectorAll('#layerSeg button').forEach(b=>b.onclick=()=>{
