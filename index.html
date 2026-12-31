@@ -70,6 +70,15 @@ aside{width:340px;flex:none;padding:6px 10px}
 #bigMonth{position:absolute;left:26px;top:18px;font-size:64px;font-weight:750;color:rgba(238,243,251,.92);letter-spacing:.01em;pointer-events:none;text-shadow:0 6px 30px rgba(0,0,0,.5)}
 #bigMonth small{display:block;font-size:15px;font-weight:500;color:#8b96a8;margin-top:2px}
 footer{max-width:1560px;margin:auto;padding:0 40px 44px;color:#66738a;font-size:13px;line-height:1.8}
+.profileTop{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin:18px 0 6px}
+.profileTop h2{font-size:34px;margin:0;font-weight:720;letter-spacing:.01em}
+.profileGrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.85fr);gap:28px;align-items:start;margin-top:14px}
+.profileCard{background:linear-gradient(180deg,#121a28,#0e141f);border-radius:20px;padding:22px 24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 50px rgba(0,0,0,.4)}
+.profileCard h2{font-size:16px;color:#c7d2e4;margin:20px 0 10px}
+.profileCard h2:first-child{margin-top:2px}
+#profileDetail{font-size:14.5px;line-height:1.75;color:#c7d2e4}
+.shortlink{color:#3fe0c5;font-size:14px;word-break:break-all;text-decoration:none}
+@media(max-width:900px){.profileGrid{grid-template-columns:1fr}.profileTop h2{font-size:26px}}
 @media(max-width:900px){.searchWrap{flex:1 1 100%;max-width:none;order:-1}.bar{gap:14px}.flex{flex-direction:column}aside{width:auto}canvas.stage{height:62vh}header,.bar{padding-left:18px;padding-right:18px}main{padding:10px 14px 30px}#bigMonth{font-size:42px}}
 </style></head><body>
 <header><h1>新西兰等级分 · 2026 年度总结</h1>
@@ -85,12 +94,12 @@ footer{max-width:1560px;margin:auto;padding:0 40px 44px;color:#66738a;font-size:
  </div>
  <div class="searchWrap"><span class="sicon">⌕</span><input type="search" id="search" placeholder="搜索棋手，如 Wang…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="搜索棋手"><div id="searchResults" role="listbox"></div></div>
  <div class="seg" id="viewSeg">
-  <button data-v="story" class="on">年度总结</button><button data-v="graph">泡泡图</button><button data-v="swarm">点群流动</button>
+  <button data-v="story">年度总结</button><button data-v="graph" class="on">泡泡图</button><button data-v="swarm">点群流动</button>
  </div>
 </div>
 <main>
- <div class="view on" id="view-story"></div>
- <div class="view" id="view-graph">
+ <div class="view" id="view-story"></div>
+ <div class="view on" id="view-graph">
   <div class="controls">
    <button class="act" id="play">▶ 按月播放</button>
    <label>累计到 <b id="mlabel">12 月</b> <input type="range" id="month" min="1" max="12" value="12"></label>
@@ -106,10 +115,11 @@ footer{max-width:1560px;margin:auto;padding:0 40px 44px;color:#66738a;font-size:
    <aside>
     <div class="tabs"><button data-t="gain" class="on">吸分王</button><button data-t="lose">最大供分者</button><button data-t="pool">对 NZL 净</button></div>
     <ol class="rank" id="rank"></ol>
-    <h2 style="font-size:15px;color:#c7d2e4;margin:20px 0 10px">个人详情</h2><div id="detail">用顶部搜索框找棋手，或点图中的人。</div>
+    <h2 style="font-size:15px;color:#c7d2e4;margin:20px 0 10px">个人主页</h2><div id="detail">点泡泡、榜单或搜索结果，进入每个人的单独 profile 页（有短链接可分享）。</div>
    </aside>
   </div>
  </div>
+ <div class="view" id="view-profile"><div id="profileDetail"></div></div>
  <div class="view" id="view-swarm">
   <div class="controls">
    <button class="act" id="swPlay">▶ 播放</button>
@@ -181,8 +191,7 @@ function renderStory(){
    <p>切到「泡泡图」看谁吸分最多——泡泡越大吸（或供）得越多，绿色净涨、橙色净跌，也可切回关系图看箭头流向；切到「点群流动」按月播放，看每名棋手在<b>大涨 / 小涨 / 持平 / 小跌 / 大跌</b>之间迁移——分往谁身上汇聚，一眼看清。顶部可切换青少年 / 成人 / 全部 NZL。</p>
    <p>三个时限是三个分池：Classic 最正式但局少，Rapid 局最多、关系最密，Blitz 覆盖最窄。顶部切换对比。</p></section>
  </div>`;
- document.querySelectorAll('#view-story .rank li[data-id]').forEach(li=>li.onclick=()=>{
-   switchView('graph');select(li.dataset.id)});
+ document.querySelectorAll('#view-story .rank li[data-id]').forEach(li=>li.onclick=()=>openPlayer(li.dataset.id));
  drawMonthChart(s);
 }
 function drawMonthChart(s){
@@ -359,16 +368,18 @@ function fullName(name){const p=name.split(',').map(x=>x.trim());
  return p.length>1?p.slice(1).join(' ')+' '+p[0]:name}
 function drawEgo(center,inList,outList){
  const cvE=document.getElementById('egoCv');if(!cvE)return;
- const W=cvE.clientWidth||320,H=430,dpr=devicePixelRatio||1;
+ const W=cvE.clientWidth||700,H=cvE.clientHeight||620,dpr=devicePixelRatio||1;
  cvE.width=W*dpr;cvE.height=H*dpr;
  const c=cvE.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
  const cx=W/2,cy=H/2,maxV=Math.max(...[...inList,...outList].map(x=>Math.abs(x.v)),1);
  const nodes=[];
  const place=(list,side)=>list.forEach((x,i)=>{
-  const t=list.length===1?0.5:i/(list.length-1);
-  const ang=(side<0?Math.PI:0)+(t-0.5)*Math.PI*0.92*(side<0?1:-1);
-  nodes.push({...x,side,x:cx+Math.cos(ang)*W*0.33,y:cy+Math.sin(ang)*H*0.37,
-   r:11+15*Math.sqrt(Math.abs(x.v)/maxV)})});
+  /* 纵向均匀铺开：每侧最多8人，行距足够放全名+分值，标签不重叠 */
+  const top=48,bot=H-100; /* 底部留标签位，不翻到上一行 */
+  const y=list.length===1?cy:top+(bot-top)*(i/(list.length-1));
+  const bulge=1-Math.pow((y-cy)/(H/2),2); /* 中间行往外鼓，成弧形 */
+  const nx=cx+side*(W*0.30+W*0.075*Math.max(0,bulge));
+  nodes.push({...x,side,x:nx,y,r:10+12*Math.sqrt(Math.abs(x.v)/maxV)})});
  place(inList,-1);place(outList,1);
  // edges
  for(const nd of nodes){
@@ -390,18 +401,19 @@ function drawEgo(center,inList,outList){
   c.shadowColor=`rgba(${col},0.8)`;c.shadowBlur=10;
   c.fillStyle=g;c.beginPath();c.arc(nd.x,nd.y,nd.r,0,7);c.fill();c.shadowBlur=0;
   c.strokeStyle=nd.foreign?'rgba(200,210,225,0.9)':`rgba(${col},0.95)`;c.lineWidth=1.6;c.stroke();
-  c.textAlign='center';c.fillStyle='#e8edf5';c.font='600 9.5px sans-serif';
+  c.textAlign='center';c.fillStyle='#e8edf5';c.font='600 11.5px sans-serif';
   const words=fullName(nd.name).split(/\s+/);let lines=[],cur='';
   for(const w of words){const t=cur?cur+' '+w:w;
-   if(c.measureText(t).width<=74||!cur)cur=t;else{lines.push(cur);cur=w}}
+   if(c.measureText(t).width<=118||!cur)cur=t;else{lines.push(cur);cur=w}}
   if(cur)lines.push(cur);
-  const lx=Math.max(40,Math.min(W-40,nd.x));
-  const blockH=(Math.min(lines.length,3)+1)*11;
-  let ly=nd.y+nd.r+12;
-  if(ly+blockH>H-2)ly=nd.y-nd.r-blockH+8;
-  for(const l of lines.slice(0,3)){c.fillText(l,lx,ly);ly+=11}
-  c.fillStyle=nd.side<0?'#3fe0c5':'#ff9a7a';c.font='700 10.5px sans-serif';
-  c.fillText(fmt(nd.v)+' · '+nd.g+'盘',lx,ly)}
+  const lx=Math.max(62,Math.min(W-62,nd.x));
+  const blockH=(Math.min(lines.length,3)+1)*14;
+  let ly=nd.y+nd.r+16;
+  if(ly+blockH>H-2)ly=nd.y-nd.r-blockH+10;
+  c.lineWidth=3.5;c.strokeStyle='rgba(8,12,18,0.88)';c.lineJoin='round';
+  for(const l of lines.slice(0,3)){c.strokeText(l,lx,ly);c.fillText(l,lx,ly);ly+=14}
+  c.fillStyle=nd.side<0?'#3fe0c5':'#ff9a7a';c.font='700 12px sans-serif';
+  c.strokeText(fmt(nd.v)+' · '+nd.g+'盘',lx,ly);c.fillText(fmt(nd.v)+' · '+nd.g+'盘',lx,ly)}
  // centre
  const cg=c.createRadialGradient(cx-12,cy-14,4,cx,cy,34);
  cg.addColorStop(0,'#ffffff');cg.addColorStop(0.55,'#bfe9ff');cg.addColorStop(1,'#5aa7d6');
@@ -421,8 +433,7 @@ function drawEgo(center,inList,outList){
  const hitE=ev=>{const r=cvE.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;
   return nodes.find(nd=>Math.hypot(nd.x-x,nd.y-y)<nd.r+8)};
  cvE.onclick=ev=>{const nd=hitE(ev);
-  if(nd&&nd.id){select(nd.id);
-   document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'})}};
+  if(nd&&nd.id)openPlayer(nd.id)};
  cvE.onpointermove=ev=>{const nd=hitE(ev);
   if(cap)cap.textContent=nd?`${nd.name} · ${nd.g} 盘 · ${nd.side<0?'从他身上吸':'分流给他'} ${fmt(nd.v)}${nd.id?' · 点击看他的 profile':''}`
    :'绿箭头 = 从他身上吸分 · 橙箭头 = 分流给了他 · 点人看他的 profile'};
@@ -456,13 +467,16 @@ function select(id){
  const best=played.length?played.reduce((a,b)=>b.v>a.v?b:a):null;
  const worst=played.length?played.reduce((a,b)=>b.v<a.v?b:a):null;
  const wdl=n.wins_n+n.draws_n+n.losses_n;
- document.getElementById('detail').innerHTML=
-  `<div class="big">${n.name}</div>
-   <button class="act" id="copyLink" style="margin:8px 0 4px">复制个人链接</button>
-   <div style="color:#66738a;font-size:12px;word-break:break-all">${playerURL(id)}</div>
+ document.getElementById('profileDetail').innerHTML=
+  `<div class="profileTop"><div><button class="act" id="backBubble">← 返回泡泡图</button>
+   <h2 style="margin-top:14px">${n.name}</h2></div><div style="text-align:right">
+   <button class="act" id="copyLink">复制短链接</button>
+   <div style="margin-top:8px"><a class="shortlink" href="${playerPath(id)}">${playerURL(id)}</a></div></div></div>
+   <div class="profileGrid"><div class="profileCard">
    <h2>分的来处与去处</h2>
-   <canvas id="egoCv" style="width:100%;height:430px;display:block;background:radial-gradient(ellipse at 50% 45%,#141b28,#0b0e13 75%);border-radius:14px;cursor:pointer"></canvas>
-   <div id="egoCap" style="color:#77839a;font-size:12px;margin-top:6px">绿箭头 = 从他身上吸分 · 橙箭头 = 分流给了他 · 点人看他的 profile</div>
+   <canvas id="egoCv" style="width:100%;height:min(78vh,730px);min-height:600px;display:block;background:radial-gradient(ellipse at 50% 45%,#141b28,#0b0e13 75%);border-radius:14px;cursor:pointer"></canvas>
+   <div id="egoCap" style="color:#77839a;font-size:12.5px;margin-top:8px">绿箭头 = 从他身上吸分 · 橙箭头 = 分流给了他 · 点人进入他的 profile 页</div>
+   </div><div class="profileCard">
    <div style="color:#93a2ba">${n.birth?n.birth+' 年生 · ':''}${ageTag(n)} · NZL</div>
    <div style="margin:12px 0 4px;font-size:26px;font-weight:700">${n.start_rating??'—'} <span style="color:#66738a;font-size:16px">→</span> ${n.rating??'—'}
      <span class="${n.net>=0?'pos':'neg'}" style="font-size:16px">${fmt(n.net)}</span></div>
@@ -480,8 +494,9 @@ function select(id){
    ${bars([{lab:'对青少年 NZL',v:n.net_vs_youth},{lab:'对成人 NZL',v:n.net_vs_adult},{lab:'对池外外国',v:n.net_outside}])}
    <h2>从谁身上吸分</h2>${inflow.slice(0,8).map(row).join('')||'无'}
    <h2>分流给了谁</h2>${outflow.slice(0,8).map(row).join('')||'无'}
-   <h2>池外外国主要对手</h2>${out.map(o=>row({name:o.opp+' ('+o.fed+')',v:o.change,g:o.games})).join('')||'无'}`;
- document.querySelectorAll('#detail .flowrow[data-id]').forEach(el=>el.onclick=()=>select(el.dataset.id));
+   <h2>池外外国主要对手</h2>${out.map(o=>row({name:o.opp+' ('+o.fed+')',v:o.change,g:o.games})).join('')||'无'}</div></div>`;
+ document.querySelectorAll('#profileDetail .flowrow[data-id]').forEach(el=>el.onclick=()=>openPlayer(el.dataset.id));
+ const bb=document.getElementById('backBubble');if(bb)bb.onclick=()=>goBubble();
  const foreign=out.map(o=>({name:o.opp+' ('+o.fed+')',v:o.change,g:o.games,foreign:true}));
  drawEgo(n,
   [...inflow,...foreign.filter(x=>x.v>0)].sort((a,b)=>b.v-a.v).slice(0,8),
@@ -490,8 +505,9 @@ function select(id){
  if(cb)cb.onclick=async()=>{const link=playerURL(id);
   try{await navigator.clipboard.writeText(link);cb.textContent='已复制 ✓'}
   catch(e){prompt('复制这个链接',link)}
-  setTimeout(()=>cb.textContent='复制个人链接',2000)};
+  setTimeout(()=>cb.textContent='复制短链接',2000)};
  document.title=n.name+' · 新西兰等级分 2026';
+ switchView('profile');window.scrollTo(0,0);
  syncURL(true);
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
@@ -559,8 +575,7 @@ function choosePlayer(id){
   layer='all';
   document.querySelectorAll('#layerSeg button').forEach(x=>x.classList.toggle('on',x.dataset.l==='all'));
   applyLayer()}
- switchView('graph');select(id);
- document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'})}
+ select(id)}
 searchEl.addEventListener('input',renderSearch);
 searchEl.addEventListener('focus',renderSearch);
 searchEl.addEventListener('keydown',e=>{
@@ -676,7 +691,7 @@ swCv.addEventListener('pointermove',ev=>{
 swCv.addEventListener('click',ev=>{
  const r=swCv.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;
  const d=swDots.find(d=>Math.hypot(d.x-x,d.y-y)<d.r+4);
- if(d){switchView('graph');select(d.id)}});
+ if(d)openPlayer(d.id)});
 document.getElementById('swMonth').oninput=e=>{swMonth=+e.target.value;rebuildSwarm(true)};
 document.querySelectorAll('#speedSeg button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('#speedSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
@@ -691,15 +706,26 @@ document.getElementById('swPlay').onclick=e=>{
  if(swPlaying){clearInterval(swPlaying);swPlaying=null;e.target.textContent='▶ 播放';return}
  swMonth=1;document.getElementById('swMonth').value=1;rebuildSwarm(true);startSwarmPlay()};
 /* ---------- 切换 ---------- */
-/* ---------- 单人链接 ?player=<FIDE ID>&tc=std|rpd|blz ---------- */
+/* ---------- 每人单独 profile 页 + 短链接 /p/<slug> ---------- */
 let suppressURL=false;
-function playerURL(id){const u=new URL(location.href);
- u.search='';u.hash='';u.searchParams.set('player',id);u.searchParams.set('tc',tc);return u.toString()}
+function slugify(name){return fullName(name).toLowerCase().normalize('NFD')
+ .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}
+const SLUG_BY_ID={},ID_BY_SLUG={};
+{const counts={};
+ for(const p of SEARCH_ALL){const b=slugify(p.name)||('player-'+p.id);counts[b]=(counts[b]||0)+1}
+ for(const p of SEARCH_ALL){const b=slugify(p.name)||('player-'+p.id);
+  const slug=counts[b]>1?b+'-'+p.id:b; /* 重名加 FIDE ID 后缀 */
+  SLUG_BY_ID[p.id]=slug;ID_BY_SLUG[slug]=p.id}}
+function playerPath(id){return '/p/'+(SLUG_BY_ID[id]||id)+(tc==='std'?'':'?tc='+tc)}
+function playerURL(id){return location.origin+playerPath(id)}
 function syncURL(push){if(suppressURL)return;
- const u=new URL(location.href);
- if(selected){u.searchParams.set('player',selected);u.searchParams.set('tc',tc)}
- else{u.searchParams.delete('player');u.searchParams.delete('tc')}
- if(u.toString()!==location.href){try{history[push?'pushState':'replaceState']({},'',u)}catch(e){}}}
+ const target=selected?playerPath(selected)
+  :curView==='story'?'/?view=story'+(tc==='std'?'':'&tc='+tc)
+  :'/'+(tc==='std'?'':'?tc='+tc); /* 主页 / = 泡泡图 */
+ if(target!==location.pathname+location.search){
+  try{history[push?'pushState':'replaceState']({},'',target)}catch(e){}}}
+function goBubble(){selected=null;document.title='新西兰等级分年度总结 · FIDE 2026';
+ switchView('graph');syncURL(true)}
 function openPlayer(id){
  const p=SEARCH_ALL.find(x=>x.id===String(id));if(!p)return false;
  if(!p.per[tc]){const best=['std','rpd','blz'].filter(k=>p.per[k])
@@ -707,20 +733,27 @@ function openPlayer(id){
  if(layer!=='all'&&((layer==='youth')!==p.youth)){layer='all';
   document.querySelectorAll('#layerSeg button').forEach(x=>x.classList.toggle('on',x.dataset.l==='all'));
   applyLayer()}
- switchView('graph');select(p.id);return true}
+ select(p.id);return true}
 function initFromURL(){
  const q=new URLSearchParams(location.search),qt=q.get('tc');
  setTC(['std','rpd','blz'].includes(qt)?qt:'std'); /* 默认 Classic 标准 */
- const pid=q.get('player');
+ const m=location.pathname.match(/^\/p\/([^/]+)\/?$/);
+ const slug=m?decodeURIComponent(m[1]):null;
+ const pid=slug?ID_BY_SLUG[slug]:q.get('player'); /* 旧 ?player=ID 链接兼容，自动跳短链接 */
  if(pid){suppressURL=true;const ok=openPlayer(pid);suppressURL=false;
-  if(ok)syncURL(false)}}
+  if(ok){syncURL(false);return}}
+ switchView(q.get('view')==='story'?'story':'graph')} /* 默认主页泡泡图 */
 window.addEventListener('popstate',()=>{
- const pid=new URLSearchParams(location.search).get('player');
+ const q=new URLSearchParams(location.search),qt=q.get('tc');
+ if(['std','rpd','blz'].includes(qt)&&qt!==tc)setTC(qt);
+ const m=location.pathname.match(/^\/p\/([^/]+)\/?$/);
+ const pid=m?ID_BY_SLUG[decodeURIComponent(m[1])]:q.get('player');
  suppressURL=true;
- if(pid)openPlayer(pid);else{selected=null;rebuild();
-  document.getElementById('detail').textContent='用顶部搜索框找棋手，或点图中的人。'}
+ if(pid)openPlayer(pid);
+ else{selected=null;document.title='新西兰等级分年度总结 · FIDE 2026';
+  switchView(q.get('view')==='story'?'story':'graph')}
  suppressURL=false});
-let curView='story';
+let curView='graph'; /* 主页默认泡泡图 */
 function switchView(v){
  curView=v;
  document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -729,7 +762,9 @@ function switchView(v){
  if(v==='swarm')rebuildSwarm(true);
  if(v==='story')renderStory();
 }
-document.querySelectorAll('#viewSeg button').forEach(b=>b.onclick=()=>switchView(b.dataset.v));
+document.querySelectorAll('#viewSeg button').forEach(b=>b.onclick=()=>{
+ if(curView==='profile'){selected=null;document.title='新西兰等级分年度总结 · FIDE 2026'}
+ switchView(b.dataset.v);syncURL(true)});
 function applyLayer(){
  nodesAll=layer==='all'?D.nodes:D.nodes.filter(n=>layer==='youth'?n.youth:!n.youth);
  byId={};nodesAll.forEach(n=>byId[n.id]=n);
@@ -741,16 +776,18 @@ function setTC(newTc){
  D.nodes.forEach(n=>byIdAll[n.id]=n);
  document.querySelectorAll('#tcSeg button').forEach(b=>b.classList.toggle('on',b.dataset.tc===tc));
  selected=null;
- document.getElementById('detail').textContent='用顶部搜索框找棋手，或点图中的人。';
+ document.getElementById('detail').textContent='点泡泡、榜单或搜索结果，进入每个人的单独 profile 页（有短链接可分享）。';
  applyLayer();
 }
 document.querySelectorAll('#layerSeg button').forEach(b=>b.onclick=()=>{
  layer=b.dataset.l;
  document.querySelectorAll('#layerSeg button').forEach(x=>x.classList.toggle('on',x===b));
- selected=null;applyLayer()});
+ const wasProfile=curView==='profile';selected=null;applyLayer();
+ if(wasProfile){switchView('graph');syncURL(true)}});
 document.querySelectorAll('#tcSeg button').forEach(b=>b.onclick=()=>{
- const keep=selected;setTC(b.dataset.tc);
+ const keep=selected,wasProfile=curView==='profile';setTC(b.dataset.tc);
  if(keep&&byIdAll[keep]){suppressURL=true;select(keep);suppressURL=false;syncURL(false)}
+ else if(keep&&wasProfile){openPlayer(keep)} /* 该时限无记录：切回他有记录的时限 */
  else if(keep)syncURL(false)});
 function loop(){if(curView==='graph'){stepGraph();drawGraph()}
  if(curView==='swarm'){stepSwarm();drawSwarm()}requestAnimationFrame(loop)}
